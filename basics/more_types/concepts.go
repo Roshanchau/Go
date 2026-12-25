@@ -34,7 +34,7 @@ func printSlice(s []int) {
 }
 
 type Verxtex struct {
-	lat, long float64
+	X, Y float64
 }
 
 // var m map[string]Verxtex
@@ -220,13 +220,13 @@ func main() {
 
 	// function closures ---> similar to js , function closures can reference a variable of it's surrouding lexical scope
 
-	pos, neg := adder(), adder()
+	// pos, neg := adder(), adder()
 
-	for i := 0; i < 10; i++ {
-		fmt.Println(
-			pos(i),
-			neg(-2*i),
-		)
-	}
+	// for i := 0; i < 10; i++ {
+	// 	fmt.Println(
+	// 		pos(i),
+	// 		neg(-2*i),
+	// 	)
+	// }
 
 }
