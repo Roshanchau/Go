@@ -1,68 +1,49 @@
 package main
 
 import (
-	"net/http"
+	"fmt"
+	"os"
+
+	"gin-api-service/api/v1/router"
+	"gin-api-service/cmd"
+	"gin-api-service/config"
+	"gin-api-service/provider"
+	"gin-api-service/support/constant"
+	"gin-api-service/support/middleware"
 
 	"github.com/gin-gonic/gin"
+	"github.com/samber/do"
+	"gorm.io/gorm"
 )
 
-// album represents data about a record album.
-
-type album struct {
-	ID     string  `json:"id"` //the json:"id" is a json tag and when returning a json response it returns id not ID
-	Title  string  `json:"title"`
-	Artist string  `json:"artist"`
-	Price  float64 `json:"price"`
-}
-
-// albums slice to seed record album data.
-
-var albums = []album{
-	{ID: "1", Title: "Blue Train", Artist: "John Coltrane", Price: 56.99},
-	{ID: "2", Title: "Jeru", Artist: "Gerry Mulligan", Price: 17.99},
-	{ID: "3", Title: "Sarah Vaughan and Clifford Brown", Artist: "Sarah Vaughan", Price: 39.99},
-}
-
 func main() {
-	router := gin.Default()
-	router.GET("/album", getAlbums)
-	router.POST("/album", postAlbums)
-	router.GET("/album/:id", getAlbumById)
+	// Setting Up Dependencies
+	var injector = do.New()
+	provider.SetupDependencies(injector)
 
-	router.Run("localhost:8080")
-}
+	db := do.MustInvokeNamed[*gorm.DB](injector, constant.DBInjectorKey)
+	defer config.DBClose(db)
 
-// get albums responds with the list of all albums as json
-func getAlbums(c *gin.Context) {
-	c.IndentedJSON(http.StatusOK, albums)
-}
+	// Handling CLI Commands
+	cmd.Execute(db)
 
-// post albums adds an album from JSON recieved in the request body.
+	// Setting Up Server
+	server := gin.Default()
+	server.Use(
+		middleware.ErrorHandler(),
+	)
 
-func postAlbums(c *gin.Context) {
-	var newAlbum album
+	// Setting Up Routes
+	router.AlbumRouter(server, injector)
 
-	// call BindJSON to bind the received json from request body to the newAlbum structure
-
-	if err := c.BindJSON(&newAlbum); err != nil {
+	// Running in localhost:8080
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	err := server.Run(":" + port)
+	if err != nil {
+		fmt.Println("Server failed to start: ", err)
 		return
 	}
-
-	// add the new album to the slice
-	albums = append(albums, newAlbum)
-
-	c.IndentedJSON(http.StatusCreated, newAlbum)
-}
-
-func getAlbumById(c *gin.Context) {
-	id := c.Param("id")
-
-	// looop thourhg the slice of albums, looking for the album whose id is provided in the params
-	for _, a := range albums {
-		if a.ID == id {
-			c.IndentedJSON(http.StatusOK, a)
-			return
-		}
-	}
-	c.IndentedJSON(http.StatusNotFound, gin.H{"message": "adlbum not found"})
 }
