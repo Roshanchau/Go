@@ -25,7 +25,9 @@ var albums = []album{
 
 func main() {
 	router := gin.Default()
-	router.GET("/albums", getAlbums)
+	router.GET("/album", getAlbums)
+	router.POST("/album", postAlbums)
+	router.GET("/album/:id", getAlbumById)
 
 	router.Run("localhost:8080")
 }
@@ -33,4 +35,34 @@ func main() {
 // get albums responds with the list of all albums as json
 func getAlbums(c *gin.Context) {
 	c.IndentedJSON(http.StatusOK, albums)
+}
+
+// post albums adds an album from JSON recieved in the request body.
+
+func postAlbums(c *gin.Context) {
+	var newAlbum album
+
+	// call BindJSON to bind the received json from request body to the newAlbum structure
+
+	if err := c.BindJSON(&newAlbum); err != nil {
+		return
+	}
+
+	// add the new album to the slice
+	albums = append(albums, newAlbum)
+
+	c.IndentedJSON(http.StatusCreated, newAlbum)
+}
+
+func getAlbumById(c *gin.Context) {
+	id := c.Param("id")
+
+	// looop thourhg the slice of albums, looking for the album whose id is provided in the params
+	for _, a := range albums {
+		if a.ID == id {
+			c.IndentedJSON(http.StatusOK, a)
+			return
+		}
+	}
+	c.IndentedJSON(http.StatusNotFound, gin.H{"message": "adlbum not found"})
 }
